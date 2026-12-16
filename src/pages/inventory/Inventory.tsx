@@ -188,9 +188,9 @@ export default function Inventory() {
           <EmptyState
             title={lowStock ? 'Nothing is running low' : 'No products yet'}
             action={
-              manage && !lowStock ? (
-                <Button onClick={() => setCreating(true)}>Add the first product</Button>
-              ) : undefined
+              manage && !lowStock
+                ? { label: 'Add the first product', onClick: () => setCreating(true) }
+                : undefined
             }
           />
         )}

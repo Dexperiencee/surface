@@ -1,4 +1,5 @@
 import QRCode from 'react-qr-code';
+import { useRef } from 'react';
 import { useStoreSettings } from '@/hooks/queries';
 import { useFormatMoney } from '@/hooks/useFormatMoney';
 import type { Transaction } from '@/types';
@@ -7,12 +8,109 @@ import { cn, formatDateTime, truncateMiddle } from '@/utils/helpers';
 export default function InvoiceView({
   sale,
   className,
+  showDownload = true,
 }: {
   sale: Transaction;
   className?: string;
+  /** Show the Download PDF button (default true; set false when already inside a print context). */
+  showDownload?: boolean;
 }) {
   const store = useStoreSettings().data;
   const money = useFormatMoney();
+  const invoiceRef = useRef<HTMLDivElement>(null);
+
+  const handleDownloadPDF = () => {
+    const el = invoiceRef.current;
+    if (!el) return;
+
+    // Open a minimal popup containing only the invoice HTML so the browser's
+    // Print → Save as PDF produces a clean page without any surrounding UI.
+    const html = el.outerHTML;
+    const win = window.open('', '_blank', 'width=820,height=1060');
+    if (!win) return;
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Invoice ${sale.reference ?? ''}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: sans-serif; }
+    @media print {
+      @page { margin: 1cm; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+    /* Carry Tailwind utility classes used in the invoice */
+    .bg-white { background: #fff; }
+    .text-gray-900 { color: #111827; }
+    .text-gray-800 { color: #1f2937; }
+    .text-gray-700 { color: #374151; }
+    .text-gray-600 { color: #4b5563; }
+    .text-gray-500 { color: #6b7280; }
+    .text-gray-400 { color: #9ca3af; }
+    .border-gray-300 { border-color: #d1d5db; }
+    .border-gray-200 { border-color: #e5e7eb; }
+    .border-gray-100 { border-color: #f3f4f6; }
+    .bg-gray-50 { background: #f9fafb; }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+    .font-medium { font-weight: 500; }
+    .font-mono { font-family: monospace; }
+    .italic { font-style: italic; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .break-all { word-break: break-all; }
+    .whitespace-pre-line { white-space: pre-line; }
+    .text-2xl { font-size: 1.5rem; }
+    .text-xl { font-size: 1.25rem; }
+    .text-sm { font-size: .875rem; }
+    .text-xs { font-size: .75rem; }
+    .text-\\[11px\\] { font-size: 11px; }
+    .text-\\[10px\\] { font-size: 10px; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .ml-auto { margin-left: auto; }
+    .p-10 { padding: 2.5rem; }
+    .p-4 { padding: 1rem; }
+    .p-1 { padding: .25rem; }
+    .pt-1 { padding-top: .25rem; }
+    .pb-2 { padding-bottom: .5rem; }
+    .py-2 { padding-top: .5rem; padding-bottom: .5rem; }
+    .pr-4 { padding-right: 1rem; }
+    .mb-8 { margin-bottom: 2rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .mb-2 { margin-bottom: .5rem; }
+    .mb-1 { margin-bottom: .25rem; }
+    .mt-8 { margin-top: 2rem; }
+    .mt-6 { margin-top: 1.5rem; }
+    .mt-1 { margin-top: .25rem; }
+    .gap-6 { gap: 1.5rem; }
+    .gap-4 { gap: 1rem; }
+    .w-full { width: 100%; }
+    .w-56 { width: 14rem; }
+    .max-w-\\[720px\\] { max-width: 720px; }
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .text-right { text-align: right; }
+    .text-left { text-align: left; }
+    .space-y-1 > * + * { margin-top: .25rem; }
+    .border-collapse { border-collapse: collapse; }
+    .border-b { border-bottom-width: 1px; border-style: solid; }
+    .border { border-width: 1px; border-style: solid; }
+    .rounded-md { border-radius: .375rem; }
+  </style>
+</head>
+<body>${html}</body>
+</html>`);
+    win.document.close();
+    win.focus();
+    win.print();
+    win.close();
+  };
 
   const stellarPayment = sale.payments?.find((p) => p.method === 'stellar');
   const stellarMemo = stellarPayment?.stellarTxHash
@@ -27,12 +125,25 @@ export default function InvoiceView({
     : null;
 
   return (
-    <div
-      className={cn(
-        'invoice-printable mx-auto w-full max-w-[720px] bg-white p-10 font-sans text-sm text-gray-800',
-        className,
+    <div className="relative">
+      {showDownload && (
+        <div className="mb-4 flex justify-end print:hidden">
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500"
+          >
+            Download PDF
+          </button>
+        </div>
       )}
-    >
+      <div
+        ref={invoiceRef}
+        className={cn(
+          'invoice-printable mx-auto w-full max-w-[720px] bg-white p-10 font-sans text-sm text-gray-800',
+          className,
+        )}
+      >
       {/* Header */}
       <div className="mb-8 flex items-start justify-between">
         <div>
@@ -141,6 +252,7 @@ export default function InvoiceView({
           <p className="whitespace-pre-line">{sale.note}</p>
         </div>
       )}
+      </div>
     </div>
   );
 }

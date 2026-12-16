@@ -6,7 +6,13 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { Toaster } from 'sonner'
 
 import App from './App'
+import { useServiceWorkerUpdate } from './hooks/useServiceWorkerUpdate'
 import './styles/globals.css'
+
+function ServiceWorkerWatcher() {
+  useServiceWorkerUpdate()
+  return null
+}
 
 // Create a client
 const queryClient = new QueryClient({
@@ -32,7 +38,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <App />
-        <Toaster 
+        <ServiceWorkerWatcher />
+        <Toaster
           position="top-right"
           expand={true}
           richColors

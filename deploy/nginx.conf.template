@@ -1,0 +1,54 @@
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+  add_header X-Frame-Options DENY always;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  location /api/ {
+    proxy_pass ${API_UPSTREAM};
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  location /socket.io/ {
+    proxy_pass ${API_UPSTREAM};
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 1h;
+  }
+
+  # Hashed build assets can be cached forever.
+  location /assets/ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+  }
+
+  # Screens with payout/bank details and the sign-in flow must never be kept
+  # in a browser's back/forward cache: a signed-out user pressing Back must
+  # not see the previous user's data.
+  location ~ ^/(auth|settings|transactions)(/|$) {
+    try_files $uri /index.html;
+    add_header Cache-Control "no-store, max-age=0, must-revalidate" always;
+    add_header Pragma "no-cache" always;
+  }
+
+  # The app shell is shared by every client-side route, so it is no-store too.
+  location = /index.html {
+    add_header Cache-Control "no-store, max-age=0, must-revalidate" always;
+  }
+
+  # Other client-side routes: unknown paths serve the app shell.
+  location / {
+    try_files $uri /index.html;
+    add_header Cache-Control "no-cache";
+  }
+}

@@ -1,0 +1,60 @@
+# Netlify build settings for the StellarPOS app.
+#
+# The API (StellarPOS-App/backend) is a long-running Node server with
+# WebSockets, so it is hosted elsewhere (Render, Railway, Fly.io, a VPS).
+# Point the app at it in Netlify: Site configuration > Environment variables
+#
+#   VITE_API_BASE_URL = https://<your-api-host>/api/v1
+#   VITE_SOCKET_URL   = https://<your-api-host>
+#
+# and set CLIENT_URL on the backend to this site's URL so CORS allows it.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Node 18 is end-of-life and some build tools need 20+.
+  NODE_VERSION = "22"
+
+# Client-side routing: serve the app shell for any path that is not a file,
+# so refreshing /pos or /settings does not 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Screens holding merchant payout details, and the sign-in flow itself, must
+# not survive in the browser's back/forward cache after logout. The app shell
+# is shared by every client-side route, so it is marked no-store as well.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-store, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/settings*"
+  [headers.values]
+    Cache-Control = "no-store, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/auth*"
+  [headers.values]
+    Cache-Control = "no-store, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/transactions*"
+  [headers.values]
+    Cache-Control = "no-store, max-age=0, must-revalidate"

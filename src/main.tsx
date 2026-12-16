@@ -9,6 +9,16 @@ import '@/stores/themeStore';
 import App from './App';
 import './styles/globals.css';
 
+import App from './App'
+import { useServiceWorkerUpdate } from './hooks/useServiceWorkerUpdate'
+import './styles/globals.css'
+
+function ServiceWorkerWatcher() {
+  useServiceWorkerUpdate()
+  return null
+}
+
+// Create a client
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -29,6 +39,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <App />
+        <ServiceWorkerWatcher />
+        <Toaster
+          position="top-right"
+          expand={true}
+          richColors
         <Toaster
           position="bottom-right"
           closeButton

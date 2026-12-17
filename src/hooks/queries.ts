@@ -237,6 +237,9 @@ export const usePaymentRequest = (id: string | null) =>
     queryFn: () => api.get<PaymentRequest>(`/payments/requests/${id}`),
     enabled: Boolean(id),
     refetchInterval: (query) => (query.state.data?.status === 'pending' ? 4_000 : false),
+    // Garbage-collect immediately when the last subscriber unmounts so the
+    // polling interval is cancelled as soon as the checkout modal closes (#403).
+    gcTime: 0,
   });
 
 export function useVerifyPaymentRequest() {

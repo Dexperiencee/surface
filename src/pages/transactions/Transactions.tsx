@@ -86,15 +86,37 @@ function RefundDialog({ sale, onClose }: { sale: Transaction; onClose: () => voi
         onChange={(e) => setReason(e.target.value)}
         placeholder="e.g. wrong order"
       />
-      <label className="mt-4 flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={restock}
-          onChange={(e) => setRestock(e.target.checked)}
-          className="rounded border-ink-line text-ink"
-        />
-        Return items to stock
-      </label>
+      <fieldset className="mt-4">
+        <legend className="mb-2 text-sm font-medium text-ink">
+          Return items to stock?
+        </legend>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setRestock(true)}
+            className={cn(
+              'flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors',
+              restock
+                ? 'border-ink bg-ink text-canvas'
+                : 'border-ink-line bg-canvas text-ink hover:bg-ink-hover',
+            )}
+          >
+            Yes — restock
+          </button>
+          <button
+            type="button"
+            onClick={() => setRestock(false)}
+            className={cn(
+              'flex-1 rounded-md border px-3 py-2 text-sm font-medium transition-colors',
+              !restock
+                ? 'border-ink bg-ink text-canvas'
+                : 'border-ink-line bg-canvas text-ink hover:bg-ink-hover',
+            )}
+          >
+            No — write off
+          </button>
+        </div>
+      </fieldset>
     </Modal>
   );
 }

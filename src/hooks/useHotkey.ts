@@ -3,6 +3,13 @@ import { useEffect, useRef } from 'react';
 /**
  * Registers a single-key shortcut. Ignored while typing in a field unless
  * `allowInInputs` is set (useful for Escape).
+ *
+ * Listener churn prevention (issue #408):
+ * The `handler` callback is captured in a ref so its identity does not appear
+ * in the effect dependency array. The effect only re-runs — and therefore only
+ * removes and re-adds the DOM listener — when `key`, `allowInInputs`, or
+ * `enabled` changes. Callers may pass an inline arrow function without
+ * wrapping it in `useCallback` and no duplicate listeners will be created.
  */
 export function useHotkey(
   key: string,

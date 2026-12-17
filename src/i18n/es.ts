@@ -119,4 +119,17 @@ export const es: Messages = {
     language: 'Idioma',
     languageHint: 'Los menús y la caja en tu idioma. Se guarda en este dispositivo.',
   },
+  settlement: {
+    enableLabel: 'Enviar informe de liquidación al final del día automáticamente a medianoche',
+    timezoneLabel: 'Zona horaria del comercio',
+    recipientLabel: 'Correo del destinatario del informe',
+    recipientPlaceholder: 'comercio@ejemplo.com',
+    save: 'Guardar',
+    saving: 'Guardando…',
+    sendNowHeading: 'Enviar informe ahora',
+    dateLabel: 'Fecha (AAAA-MM-DD)',
+    sendButton: 'Enviar informe',
+    sending: 'Enviando…',
+    sendHint: 'Genera y envía por correo el resumen de liquidación de la fecha seleccionada a la dirección indicada.',
+  },
 };

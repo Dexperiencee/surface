@@ -122,6 +122,19 @@ export const en = {
     language: 'Language',
     languageHint: 'Menus and the register in your language. Saved on this device.',
   },
+  settlement: {
+    enableLabel: 'Send end-of-day settlement report automatically at midnight',
+    timezoneLabel: 'Merchant timezone',
+    recipientLabel: 'Report recipient email',
+    recipientPlaceholder: 'merchant@example.com',
+    save: 'Save',
+    saving: 'Saving…',
+    sendNowHeading: 'Send report now',
+    dateLabel: 'Date (YYYY-MM-DD)',
+    sendButton: 'Send report',
+    sending: 'Sending…',
+    sendHint: 'Generates and emails the settlement summary for the selected date to the recipient address above.',
+  },
 } as const;
 
 type Widen<T> = { -readonly [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };

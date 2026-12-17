@@ -121,4 +121,17 @@ export const fr: Messages = {
     language: 'Langue',
     languageHint: 'Les menus et la caisse dans votre langue. Enregistré sur cet appareil.',
   },
+  settlement: {
+    enableLabel: 'Envoyer automatiquement le rapport de clôture à minuit',
+    timezoneLabel: 'Fuseau horaire du commerce',
+    recipientLabel: 'E-mail du destinataire du rapport',
+    recipientPlaceholder: 'commerce@exemple.com',
+    save: 'Enregistrer',
+    saving: 'Enregistrement…',
+    sendNowHeading: 'Envoyer le rapport maintenant',
+    dateLabel: 'Date (AAAA-MM-JJ)',
+    sendButton: 'Envoyer le rapport',
+    sending: 'Envoi…',
+    sendHint: 'Génère et envoie par e-mail le résumé de règlement pour la date sélectionnée à l’adresse indiquée ci-dessus.',
+  },
 };

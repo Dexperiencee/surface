@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import Button from '@/components/ui/Button';
 import { Input, Select } from '@/components/ui/Field';
+import { useT } from '@/i18n';
 import {
   useSaveSettlementConfig,
   useSendSettlementReport,
@@ -35,6 +36,7 @@ function todayISO(): string {
 }
 
 export default function SettlementReportSettings() {
+  const t = useT();
   const { data: config, isLoading } = useSettlementConfig();
   const save = useSaveSettlementConfig();
   const send = useSendSettlementReport();
@@ -75,12 +77,12 @@ export default function SettlementReportSettings() {
           className="accent-brand h-4 w-4 rounded border-ink-line"
         />
         <label htmlFor="settlement-enabled" className="text-sm font-medium">
-          Send end-of-day settlement report automatically at midnight
+          {t('settlement.enableLabel')}
         </label>
       </div>
 
       <Select
-        label="Merchant timezone"
+        label={t('settlement.timezoneLabel')}
         value={timezone}
         onChange={(e) => setTimezone(e.target.value)}
         disabled={!enabled}
@@ -93,26 +95,26 @@ export default function SettlementReportSettings() {
       </Select>
 
       <Input
-        label="Report recipient email"
+        label={t('settlement.recipientLabel')}
         type="email"
         value={recipientEmail}
         onChange={(e) => setRecipientEmail(e.target.value)}
-        placeholder="merchant@example.com"
+        placeholder={t('settlement.recipientPlaceholder')}
         required={enabled}
         disabled={!enabled}
       />
 
       <Button type="submit" disabled={save.isPending}>
-        {save.isPending ? 'Saving…' : 'Save'}
+        {save.isPending ? t('settlement.saving') : t('settlement.save')}
       </Button>
 
       <hr className="border-ink-line" />
 
       <div className="space-y-2">
-        <p className="text-sm font-medium text-ink-2">Send report now</p>
+        <p className="text-sm font-medium text-ink-2">{t('settlement.sendNowHeading')}</p>
         <div className="flex items-end gap-3">
           <Input
-            label="Date (YYYY-MM-DD)"
+            label={t('settlement.dateLabel')}
             type="date"
             value={manualDate}
             onChange={(e) => setManualDate(e.target.value)}
@@ -124,13 +126,10 @@ export default function SettlementReportSettings() {
             onClick={handleSendNow}
             disabled={send.isPending}
           >
-            {send.isPending ? 'Sending…' : 'Send report'}
+            {send.isPending ? t('settlement.sending') : t('settlement.sendButton')}
           </Button>
         </div>
-        <p className="text-xs text-ink-3">
-          Generates and emails the settlement summary for the selected date to the recipient address
-          above.
-        </p>
+        <p className="text-xs text-ink-3">{t('settlement.sendHint')}</p>
       </div>
     </form>
   );

@@ -20,7 +20,7 @@ export default function CustomerPicker({
   onPick: (c: Customer) => void;
 }) {
   const [search, setSearch] = useState('');
-  const debounced = useDebounce(search);
+  const debounced = useDebounce(search, 300);
   const { data, isFetching } = useCustomers(debounced);
   const save = useSaveCustomer();
 

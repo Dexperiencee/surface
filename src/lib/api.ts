@@ -22,10 +22,26 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly details?: { field: string; message: string }[],
+    /** Parsed value of the `Retry-After` header in ms, if present (#411). */
+    readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+/**
+ * Parse a `Retry-After` header value into milliseconds (#411).
+ * Supports both the delay-seconds form ("120") and the HTTP-date form.
+ * Returns undefined if the header is absent or unparseable.
+ */
+export function parseRetryAfter(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
+  const date = Date.parse(value);
+  if (!Number.isNaN(date)) return Math.max(0, date - Date.now());
+  return undefined;
 }
 
 type Query = Record<string, string | number | boolean | undefined | null>;
@@ -73,7 +89,13 @@ export async function request<T>(
     if (res.status === 401 && token && !path.startsWith('/auth/login')) {
       useAuthStore.getState().logout();
     }
-    throw new ApiError(staticErrorMessage(res.status), res.status, safeDetails(payload?.details));
+    const retryAfterMs = parseRetryAfter(res.headers.get('Retry-After'));
+    throw new ApiError(
+      staticErrorMessage(res.status),
+      res.status,
+      safeDetails(payload?.details),
+      retryAfterMs,
+    );
   }
   return (opts.raw ? payload : payload.data) as T;
 }

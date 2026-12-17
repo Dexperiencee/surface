@@ -80,3 +80,23 @@ export const PaymentMethods: Story = {
     </div>
   ),
 };
+
+// Individual MethodBadge stories so each payment method tone is browsable
+// on its own in the UI/Badge section (#429).
+export const MethodCash: Story = {
+  name: 'MethodBadge / Cash',
+  args: { tone: 'neutral', children: 'Badge' },
+  render: () => <MethodBadge method="cash" />,
+};
+
+export const MethodCard: Story = {
+  name: 'MethodBadge / Card',
+  args: { tone: 'neutral', children: 'Badge' },
+  render: () => <MethodBadge method="card" />,
+};
+
+export const MethodStellar: Story = {
+  name: 'MethodBadge / Stellar',
+  args: { tone: 'neutral', children: 'Badge' },
+  render: () => <MethodBadge method="stellar" />,
+};

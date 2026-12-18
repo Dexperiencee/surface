@@ -44,6 +44,14 @@ export function parseRetryAfter(value: string | null): number | undefined {
   return undefined;
 }
 
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const DEFAULT_MAX_RETRIES = 3;
+const DEFAULT_BASE_DELAY_MS = 1_000;
+
+async function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 type Query = Record<string, string | number | boolean | undefined | null>;
 
 function buildUrl(path: string, query?: Query): string {
@@ -65,39 +73,60 @@ function buildUrl(path: string, query?: Query): string {
 export async function request<T>(
   method: string,
   path: string,
-  opts: { body?: unknown; query?: Query; raw?: boolean; signal?: AbortSignal } = {},
+  opts: {
+    body?: unknown;
+    query?: Query;
+    raw?: boolean;
+    signal?: AbortSignal;
+    maxRetries?: number;
+    baseDelayMs?: number;
+  } = {},
 ): Promise<T> {
+  const maxRetries = opts.maxRetries ?? DEFAULT_MAX_RETRIES;
+  const baseDelayMs = opts.baseDelayMs ?? DEFAULT_BASE_DELAY_MS;
   const token = useAuthStore.getState().token;
-  let res: Response;
-  try {
-    res = await fetch(buildUrl(path, opts.query), {
-      method,
-      headers: {
-        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-      signal: opts.signal,
-    });
-  } catch (err) {
-    if ((err as Error).name === 'AbortError') throw err;
-    throw new ApiError('Cannot reach the StellarPOS server. Check your connection.', 0);
-  }
 
-  const payload = await res.json().catch(() => null);
-  if (!res.ok || payload?.success === false) {
-    if (res.status === 401 && token && !path.startsWith('/auth/login')) {
-      useAuthStore.getState().logout();
+  let attempt = 0;
+  while (true) {
+    let res: Response;
+    try {
+      res = await fetch(buildUrl(path, opts.query), {
+        method,
+        headers: {
+          ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        signal: opts.signal,
+      });
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') throw err;
+      throw new ApiError('Cannot reach the StellarPOS server. Check your connection.', 0);
     }
-    const retryAfterMs = parseRetryAfter(res.headers.get('Retry-After'));
-    throw new ApiError(
-      staticErrorMessage(res.status),
-      res.status,
-      safeDetails(payload?.details),
-      retryAfterMs,
-    );
+
+    if (RETRYABLE_STATUSES.has(res.status) && attempt < maxRetries) {
+      const retryAfterMs = parseRetryAfter(res.headers.get('Retry-After'));
+      const delay = retryAfterMs ?? baseDelayMs * Math.pow(2, attempt);
+      attempt++;
+      await sleep(delay);
+      continue;
+    }
+
+    const payload = await res.json().catch(() => null);
+    if (!res.ok || payload?.success === false) {
+      if (res.status === 401 && token && !path.startsWith('/auth/login')) {
+        useAuthStore.getState().logout();
+      }
+      const retryAfterMs = parseRetryAfter(res.headers.get('Retry-After'));
+      throw new ApiError(
+        staticErrorMessage(res.status),
+        res.status,
+        safeDetails(payload?.details),
+        retryAfterMs,
+      );
+    }
+    return (opts.raw ? payload : payload.data) as T;
   }
-  return (opts.raw ? payload : payload.data) as T;
 }
 
 export const api = {

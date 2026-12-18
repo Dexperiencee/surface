@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/stores/authStore';
 import { mockFetch } from '@/test/utils';
-import { api, ApiError } from './api';
+import { api, ApiError, request } from './api';
 
 describe('api client', () => {
   afterEach(() => {
@@ -70,6 +70,86 @@ describe('api client', () => {
     await expect(api.get('/store')).rejects.toMatchObject({
       status: 0,
       message: expect.stringMatching(/Cannot reach/),
+    });
+  });
+
+  describe('5xx retry behaviour (#375)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('retries on 503 and succeeds on the next attempt', async () => {
+      let calls = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(() => {
+          calls++;
+          if (calls === 1) {
+            return Promise.resolve(new Response(null, { status: 503 }));
+          }
+          return Promise.resolve(
+            new Response(JSON.stringify({ success: true, data: { ok: true } }), { status: 200 }),
+          );
+        }),
+      );
+      const p = request<{ ok: boolean }>('GET', '/store', { baseDelayMs: 10 });
+      await vi.runAllTimersAsync();
+      await expect(p).resolves.toEqual({ ok: true });
+      expect(calls).toBe(2);
+    });
+
+    it('throws ApiError after exhausting all retries', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response(null, { status: 503 })),
+      );
+      const p = request('GET', '/store', { maxRetries: 2, baseDelayMs: 10 });
+      await vi.runAllTimersAsync();
+      await expect(p).rejects.toMatchObject({ status: 503 });
+    });
+
+    it('does not retry on 400 or 404', async () => {
+      let calls = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(() => {
+          calls++;
+          return Promise.resolve(
+            new Response(JSON.stringify({ success: false }), { status: 400 }),
+          );
+        }),
+      );
+      await expect(request('GET', '/store', { baseDelayMs: 10 })).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(calls).toBe(1);
+    });
+
+    it('honours the Retry-After header delay', async () => {
+      let calls = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(() => {
+          calls++;
+          if (calls === 1) {
+            const headers = new Headers({ 'Retry-After': '5' });
+            return Promise.resolve(new Response(null, { status: 503, headers }));
+          }
+          return Promise.resolve(
+            new Response(JSON.stringify({ success: true, data: null }), { status: 200 }),
+          );
+        }),
+      );
+      const p = request('GET', '/store', { baseDelayMs: 1 });
+      // Advance only 4 999 ms — Retry-After says 5 s, so fetch must not have fired yet.
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(calls).toBe(1);
+      await vi.runAllTimersAsync();
+      await p;
+      expect(calls).toBe(2);
     });
   });
 });
